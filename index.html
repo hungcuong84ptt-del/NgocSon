@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8f1d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sổ theo dõi khoản vay</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Sổ vay">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: đơn giản, chữ to, cho người lớn tuổi — chỉ con số cần biết.
+   IDEA: bìa sổ vay đỏ đô; mở ra là hai con số: dư nợ và tiền lãi phải trả.
+   PICTURE: thẻ bìa với dư nợ và tiền lãi kỳ này thật to.
+   COLOUR and TYPE: đỏ đô #8f1d2c, vàng #f0c35a, nền ngà; Be Vietnam Pro, cỡ 18px trở lên.
+   LAYOUT: một cột; bìa → 2 nút lớn Trả gốc / Trả lãi → 3 tab Lịch sử / Lãi suất / Hợp đồng. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f3ee,#14100f);--paper:light-dark(#ffffff,#1f1918);--ink:light-dark(#1d1716,#f1ebe8);
+ --mute:light-dark(#5f5654,#b8adaa);--line:light-dark(#e6dfd8,#3a302e);
+ --cover:#8f1d2c;--cover2:#6e1421;--gold:#f0c35a;--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrap{max-width:600px;margin:0 auto;padding:0 14px 60px}
+header.top{background:var(--cover2);color:#fff;padding:12px 16px 14px;text-align:center}
+header.top b{display:block;font-size:22px;font-weight:700;letter-spacing:.2px;line-height:1.2}
+header.top a{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:5px 16px;border:1.5px solid var(--gold);border-radius:99px;color:var(--gold);font-size:18px;font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
+header.top a svg{width:17px;height:17px;fill:currentColor}
+.cover{background:linear-gradient(180deg,var(--cover2),var(--cover) 40px,var(--cover2));color:#fff;border-radius:0 0 22px 22px;padding:14px 18px 20px;margin:0 -14px}
+.cover select{width:100%;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px 12px;font:inherit;font-size:19px;font-weight:600;min-height:52px}
+.cover select option{color:#111}
+.k{font-size:17px;opacity:.9;margin-top:16px}
+.v{font-size:clamp(34px,11vw,46px);font-weight:700;line-height:1.1}
+.v small{font-size:.5em;font-weight:600}
+.lai{margin-top:14px;background:rgba(255,255,255,.12);border-radius:14px;padding:12px 14px}
+.lai .v{font-size:clamp(30px,9vw,38px);color:var(--gold)}
+.lai .d{font-size:18px}
+.warn{margin-top:10px;background:#fff;color:#b3261e;border-radius:12px;padding:10px 12px;font-weight:600}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+button{font:inherit;font-size:18px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:10px 14px;cursor:pointer}
+.btns button{min-height:64px;font-size:21px;font-weight:700}
+.pri{background:var(--cover);border-color:var(--cover);color:#fff;font-weight:700}
+.gold{background:var(--gold);border-color:var(--gold);color:#3a2300;font-weight:700}
+.link{border:0;background:none;color:var(--bad);min-height:40px;padding:4px 8px;font-size:16px;text-decoration:underline}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tabs{display:flex;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:5px}
+.tabs button{flex:1;border:0;min-height:48px;padding:6px 1px;font-size:16px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--cover);color:#fff;font-weight:700}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px 16px;margin-top:12px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:14px 0;border-top:1px solid var(--line);align-items:center}
+.it:first-child{border-top:0}
+.it .t{font-weight:700;font-size:19px}.it .a{font-weight:700;font-size:20px;text-align:right}
+.it .s{color:var(--mute);font-size:17px;grid-column:1/-1}
+.it .link{grid-column:2;justify-self:end}
+.tg{display:inline-block;font-size:15px;font-weight:600;border-radius:99px;padding:1px 10px;background:light-dark(#fdf1d4,#3a2f14);color:light-dark(#7a5300,var(--gold));margin-left:6px}
+.sh{font-size:21px;font-weight:700}.s2{color:var(--mute);margin-bottom:4px}
+.pick{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;border-radius:14px;margin-top:12px;font-size:20px;cursor:pointer}
+.link2{display:block;width:100%;border:0;background:none;color:var(--mute);text-decoration:underline;font-size:17px;min-height:44px;margin-top:4px}
+.empty{text-align:center;color:var(--mute);padding:26px 6px}
+.full{width:100%;margin-top:12px;min-height:58px;font-size:20px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sheet{background:var(--paper);width:100%;max-width:600px;border-radius:22px 22px 0 0;padding:18px 16px 26px;max-height:94vh;overflow:auto}
+.sheet h2{margin:0 0 6px;font-size:24px}
+label{display:block;font-size:17px;font-weight:600;margin:14px 0 6px}
+input,select{width:100%;font:inherit;font-size:21px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:56px}
+input::placeholder{color:light-dark(#a49a97,#6f6461);font-size:18px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.res{margin-top:16px;background:light-dark(#fdf1d4,#2e2512);border-radius:14px;padding:14px;text-align:center}
+.res .v{color:var(--cover);font-size:38px}:root:not([data-theme=light]) .res .v{color:light-dark(var(--cover),var(--gold))}
+.res .d{color:var(--mute)}
+details{margin-top:8px;font-size:16px;color:var(--mute);text-align:left}
+summary{cursor:pointer;padding:6px 0;text-align:center}
+details div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px dashed var(--line)}
+.err{color:var(--bad);font-size:17px;font-weight:600;min-height:24px;margin-top:10px}
+.act{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px}
+.act button{min-height:58px;font-size:20px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:14px;font-size:18px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+.toast.on{opacity:1}
+textarea{width:100%;min-height:120px;font-size:15px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><b id="tenQuy"></b><a id="hotline"></a></header>
+<div class="wrap">
+  <section class="cover"><select id="sel" aria-label="Chọn hợp đồng"></select><div id="sum"></div></section>
+  <div class="btns"><button class="pri" id="bGoc">Trả gốc</button><button class="gold" id="bLai">Trả lãi</button></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="gd" aria-selected="true">Lịch sử</button>
+    <button role="tab" data-t="ls" aria-selected="false">Lãi suất</button>
+    <button role="tab" data-t="hd" aria-selected="false">Hợp đồng</button>
+    <button role="tab" data-t="sl" aria-selected="false">Sao lưu</button>
+  </nav>
+  <main id="view"></main>
+  <button class="full" id="bUpd" style="margin-top:28px">⟳ Cập nhật phiên bản mới</button>
+  <p id="ver" style="text-align:center;color:var(--mute);font-size:15px;margin:10px 0 0"></p>
+</div>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const TEN_QUY = 'Ngọc Sơn';
+const HOTLINE = '0916.528.569';
+
+
+const DAY = 86400000;
+const toD = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+const toS = t => new Date(t).toISOString().slice(0, 10);
+const fmtD = s => { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const days = (a, b) => Math.round((toD(b) - toD(a)) / DAY);
+function addMonths(s, k) {
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + k, 1));
+  const dim = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(d, dim));
+  return toS(t.getTime());
+}
+const gocList = loan => loan.txs.filter(t => t.type === 'goc').sort((a, b) => a.date < b.date ? -1 : 1);
+const balAt = (loan, s) => loan.soTien - gocList(loan).filter(g => g.date <= s).reduce((x, g) => x + g.amount, 0);
+// Lãi từ ngày `from` đến ngày `to`: tách đoạn tại mỗi ngày trả gốc.
+// Mỗi đoạn = (Số dư × Lãi suất năm ÷ 365) × Số ngày.
+// Lịch sử lãi suất: lãi suất ban đầu từ ngày vay + các lần thay đổi
+const rateList = loan => [{ date: loan.ngayVay, rate: loan.laiSuat, goc: true },
+  ...(loan.rates || []).filter(x => x.date > loan.ngayVay).sort((a, b) => a.date < b.date ? -1 : 1)];
+const rateAt = (loan, s) => rateList(loan).filter(x => x.date <= s).pop().rate;
+function interest(loan, from, to) {
+  const inside = d => d > from && d < to;
+  const cuts = [from, ...gocList(loan).map(g => g.date).filter(inside), ...rateList(loan).map(x => x.date).filter(inside), to]
+    .filter((v, i, a) => a.indexOf(v) === i).sort();
+  const segs = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const n = days(cuts[i], cuts[i + 1]), bal = balAt(loan, cuts[i]), rate = rateAt(loan, cuts[i]), r = rate / 100;
+    segs.push({ from: cuts[i], to: cuts[i + 1], n, bal, rate, raw: bal * r / 365 * n, lai: Math.round(bal * r / 365 * n) });
+  }
+  const raw = segs.reduce((x, s) => x + s.raw, 0);
+  // Tổng lãi làm tròn đến 500 đồng gần nhất
+  return { from, to, n: Math.max(0, days(from, to)), segs, chuaTron: Math.round(raw), lai: Math.round(raw / 500) * 500 };
+}
+// Chuỗi kỳ lãi: mỗi lần trả lãi đến ngày X thì kỳ sau bắt đầu từ X.
+function calc(loan, today) {
+  const lai = loan.txs.filter(t => t.type === 'lai' && t.laiDen).sort((a, b) => a.laiDen < b.laiDen ? -1 : 1);
+  const periods = [];
+  let prev = loan.ngayVay;
+  for (const t of lai) {
+    const from = t.laiTu || prev;          // ngày "đã trả lãi đến" khách tự sửa (nếu có)
+    if (t.laiDen <= from) continue;
+    periods.push({ ...interest(loan, from, t.laiDen), tx: t, paid: t.amount, sua: !!(t.laiTu && t.laiTu !== prev), prev });
+    prev = t.laiDen;
+  }
+  const soDu = balAt(loan, today), duCuoi = balAt(loan, prev);
+  let next = null, tamTinh = null;
+  if (duCuoi > 0) {
+    // Kỳ lãi kết thúc vào ngày cuối tháng: vay 05/11 → 30/11; đã trả đến 30/11 → 31/12
+    const sau = toS(toD(prev) + DAY);
+    let end = toS(Date.UTC(+sau.slice(0, 4), +sau.slice(5, 7), 0));
+    if (loan.ngayDaoHan && end > loan.ngayDaoHan && loan.ngayDaoHan > prev) end = loan.ngayDaoHan;
+    next = interest(loan, prev, end);
+    if (today > prev) tamTinh = interest(loan, prev, today);
+  }
+  return {
+    periods, next, tamTinh, laiDenCuoi: prev, soDu,
+    quaHan: !!(next && today > next.to),
+    gocDaTra: loan.soTien - balAt(loan, '9999-12-31'),
+    laiDaTra: loan.txs.filter(t => t.type === 'lai').reduce((x, t) => x + t.amount, 0),
+  };
+}
+
+
+const $ = s => document.querySelector(s);
+const money = n => Math.round(n).toLocaleString('vi-VN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => String(v).replace('.', ',');
+const todayS = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const KEY = 'sovay-ngocson-v1';
+const PHIEN_BAN = '01/12/2026 (1)';
+
+/* ---- Ô ngày: gõ 30112026 → 30/11/2026 ---- */
+function fmtTyping(v) {
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  return d.length > 4 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+}
+function readDate(v) {               // trả về 'yyyy-mm-dd' hoặc ''
+  let d = String(v).replace(/\D/g, '');
+  if (d.length === 6) d = d.slice(0, 4) + '20' + d.slice(4);   // 301126 → 30112026
+  if (d.length !== 8) return '';
+  const dd = +d.slice(0, 2), mm = +d.slice(2, 4), yy = +d.slice(4);
+  const t = new Date(Date.UTC(yy, mm - 1, dd));
+  if (yy < 2000 || t.getUTCMonth() !== mm - 1 || t.getUTCDate() !== dd) return '';
+  return yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+}
+const dateInput = (id, label, iso) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" class="date" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ngày/tháng/năm" value="' + (iso ? fmtD(iso) : '') + '">';
+const moneyInput = (id, label, n) => '<label for="' + id + '">' + label + '</label><input id="' + id + '" class="money" inputmode="numeric" autocomplete="off" value="' + (n ? money(n) : '') + '">';
+const parseMoney = s => Number(String(s).replace(/\D/g, '')) || 0;
+
+let db = null;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (!db || !Array.isArray(db.loans)) db = { cur: null, loans: [] };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+const loan = () => db.loans.find(l => l.id === db.cur) || db.loans[0] || null;
+let tab = 'gd', armed = null;
+
+$('#tenQuy').textContent = TEN_QUY;
+$('#hotline').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>' + esc(HOTLINE);
+$('#hotline').href = 'tel:' + HOTLINE.replace(/\D/g, '');
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200); }
+async function copy(text, ok) {
+  try { await navigator.clipboard.writeText(text); toast(ok); }
+  catch (e) { openSheet('<h2>Sao chép</h2><p>Bấm giữ vào ô dưới, chọn tất cả rồi sao chép.</p><textarea readonly>' + esc(text) + '</textarea><button class="full" data-x="close">Đóng</button>'); }
+}
+function openSheet(html) { $('#sheet').innerHTML = html; $('#ov').classList.add('on'); }
+function closeSheet() { $('#ov').classList.remove('on'); }
+
+/* ---------- Màn hình ---------- */
+function render() {
+  $('#sel').innerHTML = db.loans.map(l => '<option value="' + esc(l.id) + '"' + (l.id === db.cur ? ' selected' : '') + '>HĐ ' + esc(l.soHD) + '</option>').join('') + '<option value="__new">+ Thêm hợp đồng</option>';
+  const L = loan();
+  document.querySelector('.btns').style.display = L ? '' : 'none';
+  document.querySelector('.tabs').style.display = L ? '' : 'none';
+  if (!L) { $('#sum').innerHTML = '<button class="gold full" data-x="newLoan" style="min-height:64px;font-size:21px">+ Thêm hợp đồng vay</button>'; $('#sel').style.display = 'none'; $('#view').innerHTML = '<div class="card" style="padding:14px 16px">' + slRestore() + '</div>'; return; }
+  $('#sel').style.display = '';
+  db.cur = L.id;
+  const T = todayS(), R = calc(L, T), nx = R.next;
+  $('#sum').innerHTML =
+    '<div class="k">Dư nợ gốc</div><div class="v num">' + money(R.soDu) + ' <small>đ</small></div>' +
+    (nx ? '<div class="lai"><div class="k" style="margin:0">Tiền lãi phải trả</div><div class="v num">' + money(nx.lai) + ' <small>đ</small></div>' +
+      '<div class="d">Từ ' + fmtD(nx.from) + ' đến <b>' + fmtD(nx.to) + '</b></div></div>' +
+      (R.quaHan ? '<div class="warn">Đã quá hạn trả lãi. Lãi đến hôm nay: <span class="num">' + money(R.tamTinh.lai) + ' đ</span></div>' : '')
+      : '<div class="lai"><div class="d">Đã trả hết nợ</div></div>');
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
+  $('#view').innerHTML = tab === 'gd' ? vGd(L, R) : tab === 'ls' ? vLs(L) : tab === 'sl' ? vSl() : vHd(L, R);
+}
+
+let q = null;                       // null = tháng trước + tháng này; {from,to} = tra cứu
+function defRange(L) {               // tháng có giao dịch gần nhất
+  const last = L.txs.reduce((m, t) => t.date > m ? t.date : m, '') || todayS();
+  const y = +last.slice(0, 4), m = +last.slice(5, 7), end = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { from: last.slice(0, 8) + '01', to: last.slice(0, 8) + String(end).padStart(2, '0') };
+}
+function ganNhat(L) {               // chỉ 1 giao dịch mới nhất: ngày trả muộn nhất; cùng ngày thì lần nhập sau cùng
+  let best = null, bi = -1;
+  L.txs.forEach((t, i) => { if (!best || t.date > best.date || (t.date === best.date && i > bi)) { best = t; bi = i; } });
+  return best ? [best] : [];
+}
+function vGd(L, R) {
+  const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
+  const rg = q || defRange(L);
+  const tx = q ? L.txs.filter(t => t.date >= rg.from && t.date <= rg.to).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0) : ganNhat(L);
+  const sum = ty => tx.filter(t => t.type === ty).reduce((x, t) => x + t.amount, 0);
+  const T = todayS();
+  const title = q ? 'Từ ' + fmtD(q.from) + ' đến ' + fmtD(q.to) : 'Giao dịch gần nhất';
+  const list = tx.length ? tx.map(t => {
+    const p = per[t.id];
+    return '<div class="it"><span class="t">' + (t.type === 'goc' ? 'Trả gốc' : 'Trả lãi') + '</span><span class="a num">' + money(t.amount) + ' đ</span>' +
+      '<span class="s">Ngày trả ' + fmtD(t.date) + '</span>' +
+      (t.type === 'lai' && t.laiDen ? '<span class="s">Trả lãi đến ngày <b style="color:var(--ink)">' + fmtD(t.laiDen) + '</b></span>' : '') +
+      '<button class="link" data-x="del" data-id="' + esc(t.id) + '">' + (armed === t.id ? 'Bấm lần nữa để xoá' : 'Xoá') + '</button></div>';
+  }).join('') : '<div class="empty">Không có lần trả nào</div>';
+  return '<div class="card" style="padding:14px 16px"><div class="sh">Tra cứu</div>' +
+    '<div class="row"><div>' + dateInput('qF', 'Từ ngày', q ? q.from : L.ngayVay) + '</div><div>' + dateInput('qT', 'Đến ngày', q ? q.to : T) + '</div></div>' +
+    '<div class="err" id="qErr" style="min-height:0"></div>' +
+    '<button class="pri full" data-x="search">Xem</button>' +
+    (q ? '<button class="link2" data-x="unsearch">Trở lại giao dịch gần nhất</button>' : '') + '</div>' +
+    '<div class="card"><div class="it" style="border:0;padding-bottom:4px"><span class="t" style="color:var(--cover)">' + title + '</span></div>' + list +
+    (q && tx.length ? '<div class="it"><span class="t">Tổng gốc đã trả</span><span class="a num">' + money(sum('goc')) + ' đ</span></div>' +
+      '<div class="it"><span class="t">Tổng lãi đã trả</span><span class="a num">' + money(sum('lai')) + ' đ</span></div>' : '') + '</div>' +
+    (tx.length ? '<button class="full" data-x="cpText">Gửi qua Zalo</button>' : '') +
+    '';
+}
+
+function vLs(L) {
+  const list = rateList(L), T = todayS();
+  return '<div class="card">' + list.slice().reverse().map((x, i) => {
+    const next = list[list.length - i];
+    const cur = x.date <= T && (!next || next.date > T);
+    return '<div class="it"><span class="t">' + pct(x.rate) + '%/năm' + (cur ? '<span class="tg">Đang áp dụng</span>' : '') + '</span><span></span>' +
+      '<span class="s">Từ ' + fmtD(x.date) + (next ? ' đến ' + fmtD(next.date) : '') + '</span>' +
+      (x.goc ? '' : '<button class="link" data-x="delRate" data-id="' + esc(x.id) + '">' + (armed === x.id ? 'Bấm lần nữa để xoá' : 'Xoá') + '</button>') + '</div>';
+  }).join('') + '</div><button class="pri full" data-x="newRate">+ Lãi suất mới</button>';
+}
+
+function lastBk() { try { return localStorage.getItem(KEY + '-bk') || ''; } catch (e) { return ''; } }
+function slRestore() {
+  return '<div class="sh">Khôi phục</div><div class="s2">Khi đổi điện thoại hoặc lỡ mất dữ liệu</div>' +
+    '<label class="pick gold">Chọn tệp sao lưu<input type="file" id="fFile" accept=".txt,.json,text/plain,application/json" hidden></label>' +
+    '<button class="link2" data-x="restore">Hoặc dán đoạn sao lưu</button>';
+}
+function vSl() {
+  const bk = lastBk();
+  return '<div class="card" style="padding:14px 16px">' +
+    '<div class="sh">Sao lưu</div><div class="s2">' + (bk ? 'Lần gần nhất: <b>' + fmtD(bk) + '</b>' : '<span style="color:var(--bad)">Chưa sao lưu lần nào</span>') + '</div>' +
+    '<button class="pri full" data-x="bkFile">Lưu tệp sao lưu</button>' +
+    '<button class="link2" data-x="backup">Hoặc chép đoạn sao lưu</button></div>' +
+    '<div class="card" style="padding:14px 16px">' + slRestore() + '</div>';
+}
+function vHd(L, R) {
+  const row = (k, v) => '<div class="it"><span class="s" style="grid-column:1">' + k + '</span><span class="t" style="text-align:right">' + v + '</span></div>';
+  return '<div class="card">' + row('Số hợp đồng', esc(L.soHD)) + (L.tenKH ? row('Khách hàng', esc(L.tenKH)) : '') +
+    row('Ngày vay', fmtD(L.ngayVay)) + (L.ngayDaoHan ? row('Ngày đáo hạn', fmtD(L.ngayDaoHan)) : '') +
+    row('Số tiền vay', '<span class="num">' + money(L.soTien) + ' đ</span>') + row('Lãi suất', pct(rateAt(L, todayS())) + '%/năm') + '</div>' +
+    '<div class="btns" style="margin:12px 0 0"><button data-x="editLoan">Sửa</button><button data-x="delLoan" style="color:var(--bad)">' + (armed === 'loan' ? 'Bấm lần nữa' : 'Xoá hợp đồng') + '</button></div>' +
+    '';
+}
+
+/* ---------- Biểu mẫu ---------- */
+function laiForm() {
+  const L = loan(), R = calc(L, todayS());
+  if (!R.next) return toast('Đã trả hết nợ');
+  openSheet('<h2>Trả lãi</h2><form id="fLai">' +
+    dateInput('tD', 'Ngày trả', todayS()) +
+    '<div class="row"><div>' + dateInput('tF', 'Lãi từ ngày', R.laiDenCuoi) + '</div><div>' + dateInput('tL', 'Đến ngày', R.next.to) + '</div></div>' +
+    '<div class="res" id="res"></div>' +
+    moneyInput('tA', 'Số tiền trả', 0) +
+    '<div class="err" id="err"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
+  laiCalc();
+}
+function laiErr(L, from, to) {
+  const R = calc(L, todayS());
+  if (!from || !to) return 'Ngày chưa đúng';
+  if (from < L.ngayVay) return 'Ngày không được trước ngày vay ' + fmtD(L.ngayVay);
+  if (from < R.laiDenCuoi) return 'Đã trả lãi đến ' + fmtD(R.laiDenCuoi) + ' rồi';
+  if (to <= from) return '"Đến ngày" phải sau "Lãi từ ngày"';
+  if (L.ngayDaoHan && to > L.ngayDaoHan) return 'Không được sau ngày đáo hạn ' + fmtD(L.ngayDaoHan);
+  return '';
+}
+function laiCalc() {
+  const L = loan(), from = readDate($('#tF').value), to = readDate($('#tL').value), box = $('#res');
+  const bad = laiErr(L, from, to);
+  if (bad) { box.innerHTML = '<div class="err" style="margin:0">' + bad + '</div>'; $('#tA').value = ''; return; }
+  const I = interest(L, from, to);
+  box.innerHTML = '<div class="d">Tiền lãi ' + I.n + ' ngày</div><div class="v num">' + money(I.lai) + ' đ</div>' +
+    '<details><summary>Xem cách tính</summary>' + I.segs.map(s =>
+      '<div><span>' + fmtD(s.from).slice(0, 5) + '–' + fmtD(s.to).slice(0, 5) + ': ' + s.n + ' ngày × ' + money(s.bal) + ' × ' + pct(s.rate) + '%</span><span class="num">' + money(s.lai) + '</span></div>').join('') + '</details>';
+  $('#tA').value = money(I.lai);
+}
+function gocForm() {
+  openSheet('<h2>Trả gốc</h2><form id="fGoc">' + dateInput('tD', 'Ngày trả', todayS()) + moneyInput('tA', 'Số tiền gốc trả', 0) +
+    '<div class="err" id="err"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
+}
+function loanForm(edit) {
+  const L = edit ? loan() : { soHD: '', tenKH: '', ngayVay: '', soTien: 0, laiSuat: '', ngayDaoHan: '' };
+  openSheet('<h2>' + (edit ? 'Sửa hợp đồng' : 'Thêm hợp đồng') + '</h2><form id="fLoan" data-edit="' + (edit ? 1 : '') + '">' +
+    '<label for="lH">Số hợp đồng</label><input id="lH" maxlength="40" value="' + esc(L.soHD) + '">' +
+    '<label for="lK">Họ tên</label><input id="lK" maxlength="60" value="' + esc(L.tenKH) + '">' +
+    moneyInput('lT', 'Số tiền vay', L.soTien) + dateInput('lV', 'Ngày vay', L.ngayVay) +
+    '<div class="row"><div><label for="lS">Lãi suất</label><input id="lS" inputmode="decimal" placeholder="VD: 10,5" value="' + (L.laiSuat ? pct(L.laiSuat) : '') + '"></div>' +
+    '<div><label for="lU">Tính theo</label><select id="lU"><option value="y">%/năm</option><option value="m">%/tháng</option></select></div></div>' +
+    dateInput('lD', 'Ngày đáo hạn', L.ngayDaoHan) +
+    '<div class="err" id="err"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
+}
+function rateForm() {
+  openSheet('<h2>Lãi suất mới</h2><form id="fRate">' + dateInput('rD', 'Áp dụng từ ngày', '') +
+    '<div class="row"><div><label for="rS">Lãi suất</label><input id="rS" inputmode="decimal" placeholder="VD: 11"></div>' +
+    '<div><label for="rU">Tính theo</label><select id="rU"><option value="y">%/năm</option><option value="m">%/tháng</option></select></div></div>' +
+    '<div class="err" id="err"></div><div class="act"><button type="button" data-x="close">Huỷ</button><button class="pri">Lưu</button></div></form>');
+}
+const readRate = (id, unit) => { let r = Number($(id).value.replace(',', '.')); if ($(unit).value === 'm') r = Math.round(r * 12 * 10000) / 10000; return r; };
+
+function autoDaoHan() {          // đáo hạn = ngày vay + 12 tháng, trừ khi khách đã tự sửa
+  const v = $('#lV'), d = $('#lD'); if (!v || !d) return;
+  const iso = readDate(v.value);
+  if (iso && d.dataset.sua !== '1') d.value = fmtD(addMonths(iso, 12));
+}
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.classList.contains('money')) { const n = parseMoney(el.value); el.value = n ? money(n) : ''; }
+  if (el.classList.contains('date')) {
+    el.value = fmtTyping(el.value);
+    if (el.id === 'tF' || el.id === 'tL') laiCalc();
+    if (el.id === 'lV') autoDaoHan();
+    if (el.id === 'lD') el.dataset.sua = el.value ? '1' : '';
+  }
+});
+document.addEventListener('focusin', e => { if (e.target.id === 'lD' && !e.target.value) autoDaoHan(); });
+document.addEventListener('focusout', e => {      // gõ 301126 → 30/11/2026
+  const el = e.target;
+  if (el.classList && el.classList.contains('date')) { const iso = readDate(el.value); if (iso) el.value = fmtD(iso); if (el.id === 'tF' || el.id === 'tL') laiCalc(); if (el.id === 'lV') autoDaoHan(); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, err = m => { $('#err').textContent = m; }, L = loan();
+  if (f.id === 'fGoc' || f.id === 'fLai') {
+    const date = readDate($('#tD').value), amount = parseMoney($('#tA').value);
+    if (!date) return err('Ngày trả chưa đúng');
+    if (date < L.ngayVay) return err('Ngày trả không được trước ngày vay');
+    if (!amount) return err('Chưa nhập số tiền');
+    const tx = { id: uid(), date, type: f.id === 'fGoc' ? 'goc' : 'lai', amount, note: '' };
+    if (tx.type === 'goc') {
+      const con = L.soTien - L.txs.filter(t => t.type === 'goc').reduce((x, t) => x + t.amount, 0);
+      if (amount > con) return err('Vượt dư nợ còn lại ' + money(con) + ' đ');
+    } else {
+      const from = readDate($('#tF').value), to = readDate($('#tL').value), bad = laiErr(L, from, to);
+      if (bad) return err(bad);
+      tx.laiTu = from; tx.laiDen = to;
+    }
+    L.txs.push(tx); save(); closeSheet(); tab = 'gd'; render(); toast('Đã lưu');
+  }
+  if (f.id === 'fRate') {
+    const date = readDate($('#rD').value), r = readRate('#rS', '#rU');
+    if (!date) return err('Ngày chưa đúng');
+    if (date <= L.ngayVay) return err('Ngày phải sau ngày vay ' + fmtD(L.ngayVay));
+    if (!(r > 0) || r > 100) return err('Lãi suất chưa đúng');
+    L.rates = (L.rates || []).filter(x => x.date !== date);
+    L.rates.push({ id: uid(), date, rate: r, note: '' });
+    save(); closeSheet(); tab = 'ls'; render(); toast('Đã lưu');
+  }
+  if (f.id === 'fLoan') {
+    const soHD = $('#lH').value.trim(), soTien = parseMoney($('#lT').value), ngayVay = readDate($('#lV').value), dRaw = $('#lD').value.trim(), d = readDate(dRaw), ls = readRate('#lS', '#lU');
+    if (!soHD) return err('Chưa nhập số hợp đồng');
+    if (!soTien) return err('Chưa nhập số tiền vay');
+    if (!ngayVay) return err('Ngày vay chưa đúng');
+    if (!(ls > 0) || ls > 100) return err('Lãi suất chưa đúng');
+    if (dRaw && !d) return err('Ngày đáo hạn chưa đúng');
+    if (d && d <= ngayVay) return err('Ngày đáo hạn phải sau ngày vay');
+    const data = { soHD, tenKH: $('#lK').value.trim(), soTien, ngayVay, laiSuat: ls, ngayDaoHan: d || '' };
+    if (f.dataset.edit) Object.assign(L, data);
+    else { const n = { id: uid(), txs: [], rates: [], ...data }; db.loans.push(n); db.cur = n.id; }
+    save(); closeSheet(); tab = 'gd'; render(); toast('Đã lưu');
+  }
+});
+
+function exportText(L, R) {
+  const per = {}; R.periods.forEach(p => per[p.tx.id] = p);
+  const rg = q || defRange(L);
+  const tx = (q ? L.txs.filter(t => t.date >= rg.from && t.date <= rg.to) : ganNhat(L)).sort((a, b) => a.date < b.date ? -1 : 1);
+  return ['HĐ ' + L.soHD + (L.tenKH ? ' – ' + L.tenKH : ''), 'Vay ' + money(L.soTien) + ' đ ngày ' + fmtD(L.ngayVay), '',
+    ...tx.map(t => { const p = per[t.id];
+      return fmtD(t.date) + ': ' + (t.type === 'goc' ? 'Trả gốc ' : 'Trả lãi ') + money(t.amount) + ' đ' + (t.laiDen ? ' (đến ngày ' + fmtD(t.laiDen) + ')' : ''); }),
+    '', 'Dư nợ gốc: ' + money(R.soDu) + ' đ',
+    R.next ? 'Lãi phải trả đến ' + fmtD(R.next.to) + ': ' + money(R.next.lai) + ' đ' : ''].filter((x, i, a) => x || a[i - 1]).join('\n');
+}
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'ov') return closeSheet();
+  const tb = e.target.closest('.tabs button');
+  if (tb) { tab = tb.dataset.t; armed = null; return render(); }
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  const L = loan(), x = b.dataset.x;
+  if (x === 'close') closeSheet();
+  if (x === 'newLoan') loanForm(false);
+  if (x === 'editLoan') loanForm(true);
+  if (x === 'newRate') rateForm();
+  if (x === 'del') { if (armed === b.dataset.id) { L.txs = L.txs.filter(t => t.id !== b.dataset.id); armed = null; save(); toast('Đã xoá'); } else armed = b.dataset.id; render(); }
+  if (x === 'delRate') { if (armed === b.dataset.id) { L.rates = (L.rates || []).filter(r => r.id !== b.dataset.id); armed = null; save(); toast('Đã xoá'); } else armed = b.dataset.id; render(); }
+  if (x === 'delLoan') { if (armed === 'loan') { db.loans = db.loans.filter(l => l !== L); db.cur = db.loans[0]?.id || null; armed = null; tab = 'gd'; save(); toast('Đã xoá hợp đồng'); } else armed = 'loan'; render(); }
+  if (x === 'cpText') copy(exportText(L, calc(L, todayS())), 'Đã chép. Mở Zalo và dán để gửi');
+  if (x === 'search') {
+    const from = readDate($('#qF').value), to = readDate($('#qT').value);
+    if (!from || !to) { $('#qErr').textContent = 'Ngày chưa đúng'; return; }
+    if (to < from) { $('#qErr').textContent = '"Đến ngày" phải sau "Từ ngày"'; return; }
+    q = { from, to }; armed = null; render(); window.scrollTo({ top: document.querySelector('.tabs').offsetTop - 8 });
+  }
+  if (x === 'unsearch') { q = null; render(); }
+  if (x === 'backup') { copy(JSON.stringify(db), 'Đã chép. Gửi cho chính mình qua Zalo để giữ'); markBk(); }
+  if (x === 'bkFile') bkFile();
+  if (x === 'doRestoreData') { if (pending) { db = pending; pending = null; save(); closeSheet(); tab = 'gd'; render(); toast('Đã khôi phục'); } }
+  if (x === 'restore') openSheet('<h2>Khôi phục</h2><p>Dán đoạn đã sao lưu vào ô dưới.</p><textarea id="rT"></textarea><div class="err" id="err"></div><div class="act"><button data-x="close">Huỷ</button><button class="pri" data-x="doRestore">Khôi phục</button></div>');
+  if (x === 'doRestore') {
+    const d = parseBk($('#rT').value);
+    if (!d) $('#err').textContent = 'Đoạn dán vào không đúng'; else askRestore(d);
+  }
+});
+$('#sel').addEventListener('change', e => { if (e.target.value === '__new') { render(); return loanForm(false); } db.cur = e.target.value; armed = null; q = null; save(); render(); });
+$('#bGoc').addEventListener('click', gocForm);
+$('#bLai').addEventListener('click', laiForm);
+let pending = null;
+function markBk() { try { localStorage.setItem(KEY + '-bk', todayS()); } catch (e) {} if (tab === 'sl') render(); }
+function parseBk(s) { try { const d = JSON.parse(s); return d && Array.isArray(d.loans) ? d : null; } catch (e) { return null; } }
+function askRestore(d) {
+  pending = d;
+  const n = d.loans.length, names = d.loans.slice(0, 4).map(l => 'HĐ ' + esc(l.soHD)).join(', ');
+  openSheet('<h2>Khôi phục dữ liệu?</h2><p>Tệp sao lưu có <b>' + n + ' hợp đồng</b>: ' + names + (n > 4 ? '…' : '') + '.</p>' +
+    (db.loans.length ? '<p style="color:var(--bad);font-weight:600">Dữ liệu đang có trên máy sẽ được thay bằng dữ liệu trong tệp.</p>' : '') +
+    '<div class="act"><button data-x="close">Huỷ</button><button class="pri" data-x="doRestoreData">Khôi phục</button></div>');
+}
+async function bkFile() {
+  const d = todayS().split('-').reverse().join('-'), name = 'SoVay-saoluu-' + d + '.txt';
+  const text = JSON.stringify(db), file = new File([text], name, { type: 'text/plain' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Sao lưu Sổ vay' }); markBk(); toast('Đã sao lưu'); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  let framed = true; try { framed = window.self !== window.top; } catch (e) {}
+  if (framed) { copy(text, 'Đã chép. Gửi cho chính mình qua Zalo để giữ'); markBk(); return; }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    markBk(); toast('Đã lưu tệp ' + name + ' vào mục Tải xuống');
+  } catch (e) { copy(text, 'Đã chép. Gửi cho chính mình qua Zalo để giữ'); markBk(); }
+}
+document.addEventListener('change', e => {
+  if (e.target.id !== 'fFile' || !e.target.files[0]) return;
+  const f = e.target.files[0]; e.target.value = '';
+  f.text().then(s => { const d = parseBk(s); if (d) askRestore(d); else toast('Tệp này không phải tệp sao lưu Sổ vay'); }).catch(() => toast('Không đọc được tệp'));
+});
+/* ---- Nút cập nhật: xoá bản cũ đã lưu, tải bản mới nhất (dữ liệu khách không bị ảnh hưởng) ---- */
+$('#ver').textContent = 'Phiên bản ' + PHIEN_BAN;
+try { if (sessionStorage.getItem('sv-upd')) { sessionStorage.removeItem('sv-upd'); setTimeout(() => toast('Đang dùng phiên bản ' + PHIEN_BAN), 300); } } catch (e) {}
+$('#bUpd').addEventListener('click', async () => {
+  if (!navigator.onLine) return toast('Cần bật mạng để cập nhật');
+  const b = $('#bUpd'); b.disabled = true; b.textContent = 'Đang cập nhật…';
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+  try { sessionStorage.setItem('sv-upd', '1'); } catch (e) {}
+  location.replace(location.pathname + '?v=' + Date.now());
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Enter' && (e.target.id === 'qF' || e.target.id === 'qT')) document.querySelector('[data-x=search]').click(); });
+render();
+}
+</script>
+<script>try{if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js")}catch(e){}</script>
+</body>
+</html>
